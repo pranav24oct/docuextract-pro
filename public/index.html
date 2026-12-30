@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocuExtract Pro — Corporate Document Data Extractor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">DX</div>
+        <div>
+          <h1>DocuExtract Pro</h1>
+          <p class="brand-sub">100% Free Local Extractor — All Document Types</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-view="extract" role="tab">Extract</button>
+        <button class="nav-tab" data-view="schemas" role="tab">Custom Schemas</button>
+        <button class="nav-tab" data-view="history" role="tab">History <span id="historyBadge" class="badge-count">0</span></button>
+        <button class="nav-tab" data-view="api" role="tab">API Docs</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="themeToggleBtn" class="btn btn-ghost" title="Toggle Dark Mode">Dark</button>
+        <button id="settingsBtn" class="btn btn-ghost" title="AI Engine Settings">
+          <span id="aiDot" class="status-dot off"></span>
+          AI Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+      <!-- EXTRACT VIEW -->
+      <section id="view-extract" class="view active">
+        <div class="grid-extract">
+          <!-- Left Column: Upload & Config -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Upload Documents</h2>
+              <span class="pill">PDF · DOCX · XLSX · IMG · HTML · TXT</span>
+            </div>
+
+            <div class="form-row">
+              <label for="templateSelect">Extraction Template</label>
+              <select id="templateSelect" class="input"></select>
+            </div>
+
+            <div class="form-row">
+              <label for="ocrLangSelect">OCR Language (for Images)</label>
+              <select id="ocrLangSelect" class="input">
+                <option value="eng">English (eng)</option>
+                <option value="eng+hin">English + Hindi (eng+hin)</option>
+                <option value="hin">Hindi (hin)</option>
+                <option value="mar">Marathi (mar)</option>
+                <option value="spa">Spanish (spa)</option>
+                <option value="fra">French (fra)</option>
+                <option value="deu">German (deu)</option>
+              </select>
+            </div>
+
+            <div class="toggle-row">
+              <label class="switch">
+                <input type="checkbox" id="useAiToggle" />
+                <span class="slider"></span>
+              </label>
+              <div>
+                <div class="toggle-title">Optional: Gemini AI Boost</div>
+                <div class="toggle-desc">Not needed! Local extraction is 100% free & works offline for all document types.</div>
+              </div>
+            </div>
+
+            <div id="dropzone" class="dropzone" tabindex="0">
+              <input type="file" id="fileInput" multiple accept=".pdf,.docx,.xlsx,.xls,.csv,.html,.htm,.xml,.eml,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.txt,.json,.md,.log" hidden />
+              <div class="dropzone-icon">📄</div>
+              <p class="dropzone-title">Drag & drop company documents here</p>
+              <p class="dropzone-sub">or <button type="button" id="browseBtn" class="link-btn">browse files</button> (up to 10 files, 15 MB each)</p>
+            </div>
+
+            <div id="fileList" class="file-list"></div>
+
+            <button id="extractBtn" class="btn btn-primary btn-block" disabled>
+              Extract Data
+            </button>
+
+            <div class="divider"><span>Or try a sample document</span></div>
+            <div id="sampleButtons" class="sample-grid"></div>
+
+            <div id="statusMessage" class="status-banner hidden"></div>
+          </div>
+
+          <!-- Right Column: Results -->
+          <div class="card results-card">
+            <div class="card-header">
+              <div>
+                <h2>Extracted Data</h2>
+                <p id="activeDocMeta" class="muted">Upload or pick a sample document to inspect extracted fields.</p>
+              </div>
+              <div class="export-group">
+                <select id="activeStatusSelect" class="input input-sm" style="width:130px" disabled title="Review Status">
+                  <option value="pending">Pending Review</option>
+                  <option value="approved">Approved</option>
+                  <option value="flagged">Flagged</option>
+                  <option value="exported">Exported</option>
+                </select>
+                <label class="checkbox-row" style="margin:0;font-size:12px;cursor:pointer" title="Mask emails, phone, account, tax & ID fields on export">
+                  <input type="checkbox" id="maskPiiToggle" />
+                  <span>Mask PII</span>
+                </label>
+                <button id="reextractBtn" class="btn btn-outline btn-sm" disabled title="Re-run using currently selected template">Re-extract</button>
+                <button id="exportCsvBtn" class="btn btn-outline btn-sm" disabled>Export CSV</button>
+                <button id="exportXlsxBtn" class="btn btn-outline btn-sm" disabled>Export Excel</button>
+                <button id="exportJsonBtn" class="btn btn-outline btn-sm" disabled>JSON</button>
+              </div>
+            </div>
+
+            <div id="batchSwitcher" class="batch-switcher hidden"></div>
+
+            <div id="emptyResults" class="empty-state">
+              <div class="empty-icon">📊</div>
+              <h3>No extraction yet</h3>
+              <p>Your structured fields, line items table, and JSON output will appear here ready for editing and export.</p>
+            </div>
+
+            <div id="resultsContent" class="hidden">
+              <div id="notesBanner" class="notes-banner hidden"></div>
+              <div id="validationPanel" class="validation-panel hidden"></div>
+
+              <div class="subtabs">
+                <button class="subtab active" data-subtab="fields">Structured Fields</button>
+                <button class="subtab" data-subtab="items">Line Items <span id="itemsCount" class="badge-count">0</span></button>
+                <button class="subtab" data-subtab="preview">Preview</button>
+                <button class="subtab" data-subtab="json">Raw JSON</button>
+                <button class="subtab" data-subtab="text">Source Text</button>
+              </div>
+
+              <!-- Structured Fields -->
+              <div id="subtab-fields" class="subtab-pane active">
+                <div class="table-actions">
+                  <span id="fieldsCountLabel" class="muted">Extracted fields</span>
+                  <input id="fieldFilterInput" class="input input-sm" placeholder="Filter fields..." />
+                </div>
+                <div id="fieldsGrid" class="fields-grid"></div>
+              </div>
+
+              <!-- Line Items -->
+              <div id="subtab-items" class="subtab-pane">
+                <div class="table-actions">
+                  <span id="tableSubtitle" class="muted">Review or edit line items before exporting to Excel/CSV.</span>
+                  <button id="addLineItemBtn" class="btn btn-outline btn-sm">+ Add Row</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table" id="lineItemsTable">
+                    <thead id="lineItemsTableHead">
+                      <tr>
+                        <th>Description</th>
+                        <th style="width:90px">Qty</th>
+                        <th style="width:120px">Unit Price</th>
+                        <th style="width:120px">Amount</th>
+                        <th style="width:52px"></th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Document Preview -->
+              <div id="subtab-preview" class="subtab-pane">
+                <div id="docPreviewBox" class="doc-preview-box">
+                  <p class="muted">Upload an image or PDF to preview it here side-by-side.</p>
+                </div>
+              </div>
+
+              <!-- Raw JSON -->
+              <div id="subtab-json" class="subtab-pane">
+                <div class="table-actions">
+                  <span class="muted">Current edited output in JSON format.</span>
+                  <button id="copyJsonBtn" class="btn btn-outline btn-sm">Copy JSON</button>
+                </div>
+                <pre id="rawJsonOutput" class="code-box"></pre>
+              </div>
+
+              <!-- Raw Text -->
+              <div id="subtab-text" class="subtab-pane">
+                <div class="table-actions">
+                  <span id="parseMethodLabel" class="muted">Extracted text</span>
+                </div>
+                <pre id="rawTextOutput" class="code-box"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOM SCHEMAS VIEW -->
+      <section id="view-schemas" class="view">
+        <div class="grid-schemas">
+          <div class="card">
+            <div class="card-header">
+              <h2 id="schemaFormTitle">Create Custom Schema</h2>
+              <button id="resetSchemaBtn" class="btn btn-ghost btn-sm">New</button>
+            </div>
+            <input type="hidden" id="schemaId" />
+            <div class="form-row">
+              <label for="schemaName">Schema Name</label>
+              <input id="schemaName" class="input" placeholder="e.g. Vendor KYC Form, Lease Agreement" />
+            </div>
+            <div class="form-row">
+              <label for="schemaDesc">Description</label>
+              <input id="schemaDesc" class="input" placeholder="What kind of documents does this extract?" />
+            </div>
+            <div class="checkbox-row">
+              <input type="checkbox" id="schemaHasItems" />
+              <label for="schemaHasItems">Extract line items table (if present)</label>
+            </div>
+
+            <div class="table-actions" style="margin-top:16px">
+              <strong>Fields to Extract</strong>
+              <button type="button" id="addSchemaFieldBtn" class="btn btn-outline btn-sm">+ Add Field</button>
+            </div>
+            <div id="schemaFieldsList" class="schema-fields-list"></div>
+
+            <button id="saveSchemaBtn" class="btn btn-primary btn-block" style="margin-top:16px">Save Schema</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Saved Custom Schemas</h2>
+            </div>
+            <div id="savedSchemasList" class="saved-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section id="view-history" class="view">
+        <div class="kpi-grid" id="kpiGrid">
+          <div class="kpi-card">
+            <div class="kpi-label">Documents Processed</div>
+            <div class="kpi-value" id="kpiDocs">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Avg. Quality Score</div>
+            <div class="kpi-value" id="kpiQuality">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Fields Extracted</div>
+            <div class="kpi-value" id="kpiFields">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Rows / Transactions</div>
+            <div class="kpi-value" id="kpiItems">0</div>
+          </div>
+        </div>
+        <div id="typeBreakdown" class="type-breakdown hidden"></div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Processed Documents</h2>
+              <p class="muted">Batch review, filter, and export all extracted records.</p>
+            </div>
+            <div class="export-group">
+              <select id="historyStatusFilter" class="input input-sm" style="width:140px">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending Review</option>
+                <option value="approved">Approved</option>
+                <option value="flagged">Flagged</option>
+                <option value="exported">Exported</option>
+              </select>
+              <input id="historySearch" class="input input-sm" placeholder="Search filename or type..." />
+              <button id="exportAllCsvBtn" class="btn btn-outline btn-sm">Export All CSV</button>
+              <button id="exportAllXlsxBtn" class="btn btn-primary btn-sm">Export All Excel</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="historyTable">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Template</th>
+                  <th>Status</th>
+                  <th>Key Total / Summary</th>
+                  <th>Engine</th>
+                  <th>Processed</th>
+                  <th style="width:140px">Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- API DOCS VIEW -->
+      <section id="view-api" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>REST API Integration</h2>
+              <p class="muted">Plug DocuExtract Pro directly into ERP, accounting, or HR pipelines using standard HTTP endpoints.</p>
+            </div>
+            <span class="pill">Base URL: http://localhost:3080</span>
+          </div>
+          <div class="api-grid">
+            <div class="api-card">
+              <div class="api-card-head">
+                <span class="method-badge post">POST</span>
+                <code>/api/extract</code>
+              </div>
+              <p class="muted">Upload up to 10 documents (PDF, DOCX, XLSX, PNG, JPG, TXT, HTML) as <code>multipart/form-data</code>.</p>
+              <pre class="code-box">curl -X POST http://localhost:3080/api/extract \
+  -F "templateId=auto" \
+  -F "files=@invoice.pdf"</pre>
+            </div>
+            <div class="api-card">
+              <div class="api-card-head">
+                <span class="method-badge post">POST</span>
+                <code>/api/export/xlsx</code>
+              </div>
+              <p class="muted">Export extracted records to a multi-sheet Excel workbook (<code>Summary</code> + <code>Line Items</code>).</p>
+              <pre class="code-box">curl -X POST http://localhost:3080/api/export/xlsx \
+  -H "Content-Type: application/json" \
+  -d '{"records":[...]}' --output extracted.xlsx</pre>
+            </div>
+            <div class="api-card">
+              <div class="api-card-head">
+                <span class="method-badge get">GET</span>
+                <code>/api/stats</code>
+              </div>
+              <p class="muted">Returns live analytics KPIs (total documents, avg. quality score, fields extracted, breakdown by type).</p>
+              <pre class="code-box">curl http://localhost:3080/api/stats</pre>
+            </div>
+            <div class="api-card">
+              <div class="api-card-head">
+                <span class="method-badge get">GET</span>
+                <code>/api/templates</code>
+              </div>
+              <p class="muted">Lists all 9 built-in document templates plus user-defined custom schemas.</p>
+              <pre class="code-box">curl http://localhost:3080/api/templates</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content card">
+      <div class="card-header">
+        <h2>Gemini AI Settings (Optional)</h2>
+        <button id="closeSettingsBtn" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <p class="muted" style="margin-bottom:14px">
+        Enter a Gemini API key to enable multimodal AI extraction for scanned PDFs, complex tables, and custom document types. Your key is stored only in your browser's local storage.
+      </p>
+      <div class="form-row">
+        <label for="geminiKeyInput">Gemini API Key</label>
+        <input id="geminiKeyInput" type="password" class="input" placeholder="AIza..." />
+      </div>
+      <div class="form-row">
+        <label for="geminiModelInput">Model</label>
+        <input id="geminiModelInput" class="input" value="gemini-2.5-flash" />
+      </div>
+      <div id="serverKeyNotice" class="notes-banner hidden"></div>
+      <div class="modal-footer">
+        <button id="clearSettingsBtn" class="btn btn-ghost">Clear Key</button>
+        <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
