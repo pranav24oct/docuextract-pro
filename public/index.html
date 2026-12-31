@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
   <title>DocuExtract Pro — Corporate Document Data Extractor</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -26,6 +30,7 @@
       </nav>
 
       <div class="topbar-actions">
+        <button id="installAppBtn" class="btn btn-primary btn-sm hidden" title="Install DocuExtract Pro as a Desktop / Mobile App">Install App</button>
         <button id="themeToggleBtn" class="btn btn-ghost" title="Toggle Dark Mode">Dark</button>
         <button id="settingsBtn" class="btn btn-ghost" title="AI Engine Settings">
           <span id="aiDot" class="status-dot off"></span>
